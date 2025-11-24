@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PromptCrafter</title>
+    <!-- Tailwind CSS CDN for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom styles to enhance Tailwind or add specific effects */
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 0;
+            transition: background-color 0.5s ease-in-out, background-image 0.5s ease-in-out; /* Smooth theme transition */
+        }
+
+        /* Custom gradient for text */
+        .text-gradient {
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+        }
+
+        /* Basic spinner animation */
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .animate-spin {
+            animation: spin 1s linear infinite;
+        }
+
+        /* Dual Mode Toggle Styling */
+        .toggle-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #e0e0e0;
+            border-radius: 9999px; /* Fully rounded */
+            padding: 4px;
+            width: 250px; /* Fixed width for toggle */
+            margin: 0 auto 2rem; /* Center and add margin below */
+            position: relative;
+            cursor: pointer;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.06);
+            transition: background-color 0.3s ease;
+        }
+
+        .toggle-slider {
+            position: absolute;
+            top: 4px;
+            left: 4px;
+            width: calc(50% - 4px); /* Half of container width minus padding */
+            height: calc(100% - 8px); /* Full height minus padding */
+            background-color: #4c51bf; /* Default for Vibe Coder */
+            border-radius: 9999px;
+            transition: transform 0.3s ease, background-color 0.3s ease;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        .toggle-container.everyday-user-mode .toggle-slider {
+            transform: translateX(calc(100% + 4px)); /* Move to right */
+            background-color: #8B5CF6; /* Pastel for Everyday User */
+        }
+
+        .toggle-option {
+            flex: 1;
+            text-align: center;
+            padding: 8px 0;
+            font-weight: 600;
+            color: #4a5568; /* Default text color */
+            z-index: 1; /* Above slider */
+            transition: color 0.3s ease;
+        }
+
+        .toggle-container.vibe-coder-mode .toggle-option.coder,
+        .toggle-container.everyday-user-mode .toggle-option.everyday {
+            color: #ffffff; /* Active text color */
+        }
+
+        /* Specific theme styles (dynamically added/removed by JS) */
+
+        /* Vibe Coder Theme (Dark) */
+        .theme-vibe-coder .app-card {
+            background-color: rgba(31, 41, 55, 0.9); /* Darker background */
+            color: #e2e8f0; /* Light text */
+            box-shadow: 0 10px 15px -3px rgba(0,0,0,0.5); /* Stronger shadow */
+            border: 1px solid rgba(100, 200, 255, 0.2); /* Subtle blue border */
+        }
+        .theme-vibe-coder .app-title .text-gradient {
+            background-image: linear-gradient(to right, #06b6d4, #a855f7); /* Cyan to Purple */
+        }
+        .theme-vibe-coder .input-field {
+            background-color: #2f3e5c; /* Dark input background */
+            border-color: #06b6d4; /* Cyan border */
+            color: #a0aec0; /* Lighter text in input */
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, Courier, monospace;
+            box-shadow: 0 0 5px rgba(6, 182, 212, 0.5); /* Neon glow */
+        }
+        .theme-vibe-coder .input-field::placeholder {
+            color: #718096; /* Darker placeholder */
+        }
+        .theme-vibe-coder .button-primary {
+            background-color: #4f46e5; /* Indigo */
+            color: #e0f2f7; /* Light cyan */
+            border: 1px solid #3b82f6; /* Blue border */
+            box-shadow: 0 0 8px rgba(59, 130, 246, 0.6); /* Blue glow */
+            transition: all 0.2s ease-in-out; /* Add transition for glow/ripple */
+        }
+        .theme-vibe-coder .button-primary:hover {
+            background-color: #4338ca; /* Darker indigo */
+        }
+        .theme-vibe-coder .button-primary:active {
+            transform: scale(0.98);
+            box-shadow: 0 0 4px rgba(59, 130, 246, 0.8); /* Stronger glow on click */
+        }
+        .theme-vibe-coder .button-secondary {
+            background-color: #374151; /* Dark gray */
+            color: #a0aec0; /* Light text */
+            border: 1px solid #4b5563; /* Darker gray border */
+            transition: all 0.2s ease-in-out; /* Add transition for glow/ripple */
+        }
+        .theme-vibe-coder .button-secondary:active {
+            transform: scale(0.98);
+            box-shadow: 0 0 4px rgba(160, 174, 192, 0.5); /* Subtle glow on click */
+        }
+        .theme-vibe-coder .prompt-output-section {
+            background-color: #2f3e5c; /* Dark output background */
+            border-color: #06b6d4; /* Cyan border */
+            box-shadow: 0 0 10px rgba(6, 182, 212, 0.6); /* Neon glow */
+            transition: all 0.5s ease-out; /* For expand animation */
+        }
+        .theme-vibe-coder .prompt-output-text {
+            background-color: #1f2937; /* Even darker for code block */
+            color: #6ee7b7; /* Green neon text */
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, Courier, monospace;
+            border-color: #4b5563;
+        }
+        .theme-vibe-coder .prompt-grade-bar-bg {
+            background-color: #374151; /* Dark grade background */
+        }
+        .theme-vibe-coder .prompt-grade-bar-fill {
+            background-image: linear-gradient(to right, #ec4899, #8b5cf6, #0ea5e9); /* Pink-Purple-Blue neon */
+        }
+
+        /* Everyday User Theme (Light) */
+        .theme-everyday-user .app-card {
+            background-color: rgba(255, 255, 255, 0.9);
+            color: #1a202c; /* Dark text */
+            box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -2px rgba(0,0,0,0.05);
+            border: none;
+        }
+        .theme-everyday-user .app-title .text-gradient {
+            background-image: linear-gradient(to right, #8B5CF6, #EC4899); /* Purple to Pink */
+        }
+        .theme-everyday-user .input-field {
+            background-color: #f7fafc; /* Light input background */
+            border-color: #d6bcfa; /* Pastel purple border */
+            color: #2d3748; /* Darker text in input */
+            font-family: 'Inter', sans-serif;
+            box-shadow: none;
+        }
+        .theme-everyday-user .input-field::placeholder {
+            color: #a0aec0; /* Lighter placeholder */
+        }
+        .theme-everyday-user .button-primary {
+            background-color: #8B5CF6; /* Purple */
+            color: #ffffff;
+            border: none;
+            box-shadow: 0 4px 6px rgba(139, 92, 246, 0.3); /* Soft shadow */
+            transition: all 0.2s ease-in-out; /* Add transition for glow/ripple */
+        }
+        .theme-everyday-user .button-primary:hover {
+            background-color: #7c3aed; /* Darker purple */
+        }
+        .theme-everyday-user .button-primary:active {
+            transform: scale(0.98);
+            box-shadow: 0 2px 4px rgba(139, 92, 246, 0.5); /* Stronger shadow on click */
+        }
+        .theme-everyday-user .button-secondary {
+            background-color: #e2e8f0; /* Light gray */
+            color: #4a5568;
+            border: none;
+            transition: all 0.2s ease-in-out; /* Add transition for glow/ripple */
+        }
+        .theme-everyday-user .button-secondary:active {
+            transform: scale(0.98);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1); /* Subtle shadow on click */
+        }
+        .theme-everyday-user .prompt-output-section {
+            background-color: #f7fafc; /* Light output background */
+            border-color: #d6bcfa; /* Pastel purple border */
+            box-shadow: 0 4px 6px rgba(139, 92, 246, 0.1); /* Soft shadow */
+            transition: all 0.5s ease-out; /* For expand animation */
+        }
+        .theme-everyday-user .prompt-output-text {
+            background-color: #ffffff;
+            color: #2d3748;
+            font-family: 'Inter', sans-serif;
+            border-color: #edf2f7;
+        }
+        .theme-everyday-user .prompt-grade-bar-bg {
+            background-color: #e0e0e0;
+        }
+        .theme-everyday-user .prompt-grade-bar-fill {
+            background-image: linear-gradient(to right, #F87171, #FBBF24, #10B981); /* Red-Yellow-Green (soft) */
+        }
+
+        /* AI Thinking Animation for Coder Mode */
+        @keyframes typing {
+            from { width: 0; }
+            to { width: 100%; }
+        }
+        @keyframes blink-caret {
+            from, to { border-color: transparent; }
+            50% { border-color: #06b6d4; }
+        }
+        .typing-animation {
+            overflow: hidden; /* Ensures the content is not revealed until the animation */
+            border-right: .15em solid #06b6d4; /* The typwriter cursor */
+            white-space: nowrap; /* Keeps the content on a single line */
+            margin: 0 auto; /* Gives that scrolling effect as the typing happens */
+            animation:
+                typing 3.5s steps(40, end),
+                blink-caret .75s step-end infinite;
+        }
+        /* AI Thinking Animation for Everyday User Mode (simple fade) */
+        @keyframes simple-fade-in {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .simple-fade-animation {
+            animation: simple-fade-in 1s ease-out;
+        }
+
+        /* Prompt Box "Expand" Animation (fade-in and slight scale up) */
+        @keyframes expand-fade-in {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .prompt-box-enter-animation {
+            animation: expand-fade-in 0.3s ease-out forwards;
+        }
+
+
+    </style>
+</head>
+<body class="bg-gradient-to-br from-emerald-400 to-sky-600 min-h-screen flex items-center justify-center p-4 theme-everyday-user">
+    <div id="app-container" class="bg-white bg-opacity-90 backdrop-filter backdrop-blur-lg rounded-2xl shadow-2xl p-8 max-w-4xl w-full transform transition-all duration-500 ease-in-out scale-95 app-card">
+        <h1 class="text-5xl font-extrabold text-center text-gray-900 mb-8 tracking-tight app-title">
+            <span class="text-gradient bg-gradient-to-r from-teal-500 to-blue-600">
+                PromptCrafter
+            </span> ✨
+        </h1>
+
+        <!-- Dual Mode Toggle -->
+        <div id="mode-toggle-container" class="toggle-container relative z-10">
+            <div id="toggle-slider" class="toggle-slider"></div>
+            <div id="vibe-coder-option" class="toggle-option coder">👨‍💻 Vibe Coder</div>
+            <div id="everyday-user-option" class="toggle-option everyday">👩‍🌾 Everyday User</div>
+        </div>
+
+        <!-- Prompt Input Fields -->
+        <div id="prompt-inputs" class="space-y-6">
+            <div class="flex justify-between items-center mb-6">
+                <h2 id="persona-title" class="text-3xl font-bold text-gray-800"></h2>
+                <!-- Change persona button removed, handled by toggle -->
+            </div>
+
+            <div class="space-y-4">
+                <div>
+                    <label id="goal-label" for="goal" class="block text-gray-700 text-lg font-medium mb-2"></label>
+                    <textarea
+                        id="goal"
+                        name="goal"
+                        class="w-full p-3 border rounded-lg focus:outline-none focus:ring-2 transition-all duration-200 resize-y h-24 input-field"
+                        placeholder=""
+                    ></textarea>
+                </div>
+                <div>
+                    <label id="tone-label" for="tone" class="block text-gray-700 text-lg font-medium mb-2"></label>
+                    <input
+                        type="text"
+                        id="tone"
+                        name="tone"
+                        class="w-full p-3 border rounded-lg focus:outline-none focus:ring-2 transition-all duration-200 input-field"
+                        placeholder=""
+                    />
+                </div>
+                <div>
+                    <label id="style-label" for="style" class="block text-gray-700 text-lg font-medium mb-2"></label>
+                    <input
+                        type="text"
+                        id="style"
+                        name="style"
+                        class="w-full p-3 border rounded-lg focus:outline-none focus:ring-2 transition-all duration-200 input-field"
+                        placeholder=""
+                    />
+                </div>
+                <div>
+                    <label id="details-label" for="details" class="block text-gray-700 text-lg font-medium mb-2"></label>
+                    <textarea
+                        id="details"
+                        name="details"
+                        class="w-full p-3 border rounded-lg focus:outline-none focus:ring-2 transition-all duration-200 resize-y h-32 input-field"
+                        placeholder=""
+                    ></textarea>
+                </div>
+            </div>
+
+            <!-- Prompt Grading Meter -->
+            <div class="mt-6">
+                <label class="block text-gray-700 text-lg font-medium mb-2">Prompt Strength:</label>
+                <div class="w-full bg-gray-200 rounded-full h-4 relative overflow-hidden prompt-grade-bar-bg">
+                    <div id="prompt-grade-bar" class="h-full rounded-full transition-all duration-500 ease-out prompt-grade-bar-fill" style="width: 0%;"></div>
+                    <span id="prompt-grade-text" class="absolute inset-0 flex items-center justify-center text-xs font-bold text-gray-800">
+                        0% Effective
+                    </span>
+                </div>
+                <p id="grade-message" class="text-sm text-gray-600 mt-2 text-center">Start typing to build your prompt!</p>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex justify-center mt-8 space-x-4">
+                <button id="craft-prompt-btn" class="px-6 py-3 rounded-xl font-semibold text-lg transition-all duration-300 transform hover:scale-105 active:scale-95 shadow-md button-primary">
+                    <span class="flex items-center">
+                        <svg class="spinner hidden -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        <span id="craft-button-text">Craft My Prompt!</span>
+                    </span>
+                </button>
+            </div>
+
+            <!-- Generated Prompt Live Preview -->
+            <div id="generated-prompt-section" class="mt-10 p-6 rounded-lg border shadow-inner hidden prompt-output-section">
+                <h3 class="text-2xl font-bold mb-4 flex items-center justify-between">
+                    Your Crafted Prompt ✨
+                    <button id="copy-prompt-btn" class="px-4 py-2 rounded-xl font-semibold text-sm transition-all duration-300 transform hover:scale-105 active:scale-95 shadow-md button-secondary">
+                        Copy Prompt
+                    </button>
+                </h3>
+                <pre id="generated-prompt-display" class="whitespace-pre-wrap text-base leading-relaxed p-4 rounded-md border shadow-sm overflow-auto max-h-96 prompt-output-text"></pre>
+                <!-- Buttons for Remix and TTS -->
+                <div class="flex justify-center mt-6 space-x-4">
+                    <button id="remix-prompt-btn" class="px-5 py-2 rounded-xl font-semibold text-base transition-all duration-300 transform hover:scale-105 active:scale-95 shadow-md button-primary flex items-center">
+                        <svg class="spinner hidden -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        <span id="remix-button-text">✨ Remix Prompt</span>
+                    </button>
+                    <button id="read-prompt-btn" class="px-5 py-2 rounded-xl font-semibold text-base transition-all duration-300 transform hover:scale-105 active:scale-95 shadow-md button-primary flex items-center">
+                        <svg class="spinner hidden -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        <span id="read-button-text">🔊 Read Prompt</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // DOM Elements
+        const body = document.body;
+        const appContainer = document.getElementById('app-container');
+        const modeToggleContainer = document.getElementById('mode-toggle-container');
+        const toggleSlider = document.getElementById('toggle-slider');
+        const vibeCoderOption = document.getElementById('vibe-coder-option');
+        const everydayUserOption = document.getElementById('everyday-user-option');
+
+        const promptInputs = document.getElementById('prompt-inputs');
+        const personaTitle = document.getElementById('persona-title');
+
+        const goalInput = document.getElementById('goal');
+        const toneInput = document.getElementById('tone');
+        const styleInput = document.getElementById('style');
+        const detailsInput = document.getElementById('details');
+
+        const goalLabel = document.getElementById('goal-label');
+        const toneLabel = document.getElementById('tone-label');
+        const styleLabel = document.getElementById('style-label');
+        const detailsLabel = document.getElementById('details-label');
+
+        const craftPromptBtn = document.getElementById('craft-prompt-btn');
+        const craftButtonText = document.getElementById('craft-button-text');
+        const craftSpinner = craftPromptBtn.querySelector('.spinner');
+
+        const generatedPromptSection = document.getElementById('generated-prompt-section');
+        const generatedPromptDisplay = document.getElementById('generated-prompt-display');
+        const copyPromptBtn = document.getElementById('copy-prompt-btn');
+
+        const remixPromptBtn = document.getElementById('remix-prompt-btn');
+        const remixButtonText = document.getElementById('remix-button-text');
+        const remixSpinner = remixPromptBtn.querySelector('.spinner');
+
+        const readPromptBtn = document.getElementById('read-prompt-btn');
+        const readButtonText = document.getElementById('read-button-text');
+        const readSpinner = readPromptBtn.querySelector('.spinner');
+
+        const promptGradeBar = document.getElementById('prompt-grade-bar');
+        const promptGradeText = document.getElementById('prompt-grade-text');
+        const gradeMessage = document.getElementById('grade-message');
+
+        // State variables
+        let selectedPersona = 'everydayUser'; // Default to Everyday User
+        let generatedPrompt = '';
+        let currentAudio = null; // To store and control audio playback
+
+        // --- Utility Functions for AI Call ---
+
+        // Function to encode ArrayBuffer to Base64
+        function arrayBufferToBase64(buffer) {
+            let binary = '';
+            const bytes = new Uint8Array(buffer);
+            const len = bytes.byteLength;
+            for (let i = 0; i < len; i++) {
+                binary += String.fromCharCode(bytes[i]);
+            }
+            return window.btoa(binary);
+        }
+
+        // Function to decode Base64 to ArrayBuffer
+        function base64ToArrayBuffer(base64) {
+            const binaryString = window.atob(base64);
+            const len = binaryString.length;
+            const bytes = new Uint8Array(len);
+            for (let i = 0; i < len; i++) {
+                bytes[i] = binaryString.charCodeAt(i);
+            }
+            return bytes.buffer;
+        }
+
+        // Function to convert PCM audio data to WAV format
+        function pcmToWav(pcmData, sampleRate) {
+            const numChannels = 1; // Assuming mono audio
+            const bytesPerSample = 2; // 16-bit PCM
+
+            const headerByteLength = 44;
+            const dataByteLength = pcmData.length * bytesPerSample;
+            const totalByteLength = headerByteLength + dataByteLength;
+
+            const buffer = new ArrayBuffer(totalByteLength);
+            const view = new DataView(buffer);
+
+            // Write WAV header
+            writeString(view, 0, 'RIFF'); // RIFF identifier
+            view.setUint32(4, totalByteLength - 8, true); // File size
+            writeString(view, 8, 'WAVE'); // WAVE identifier
+            writeString(view, 12, 'fmt '); // Format chunk marker
+            view.setUint32(16, 16, true); // Length of format data (16 for PCM)
+            view.setUint16(20, 1, true); // Type of format (1 for PCM)
+            view.setUint16(22, numChannels, true); // Number of channels
+            view.setUint32(24, sampleRate, true); // Sample rate
+            view.setUint32(28, sampleRate * numChannels * bytesPerSample, true); // Byte rate
+            view.setUint16(32, numChannels * bytesPerSample, true); // Block align
+            view.setUint16(34, bytesPerSample * 8, true); // Bits per sample
+            writeString(view, 36, 'data'); // Data chunk marker
+            view.setUint32(40, dataByteLength, true); // Data size
+
+            // Write PCM data
+            for (let i = 0; i < pcmData.length; i++) {
+                view.setInt16(headerByteLength + i * bytesPerSample, pcmData[i], true);
+            }
+
+            return new Blob([buffer], { type: 'audio/wav' });
+        }
+
+        // Helper to write string to DataView
+        function writeString(view, offset, string) {
+            for (let i = 0; i < string.length; i++) {
+                view.setUint8(offset + i, string.charCodeAt(i));
+            }
+        }
+
+        // Generic function to make Gemini API calls with exponential backoff
+        async function callGeminiApi(prompt, modelName, generationConfig = {}) {
+            let chatHistory = [];
+            chatHistory.push({ role: "user", parts: [{ text: prompt }] });
+
+            const payload = { contents: chatHistory, generationConfig };
+            const apiKey = "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`;
+
+            const maxRetries = 5;
+            let retries = 0;
+            let success = false;
+            let result = null;
+
+            while (retries < maxRetries && !success) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    result = await response.json();
+                    success = true;
+                } catch (error) {
+                    retries++;
+                    const delay = Math.pow(2, retries) * 1000;
+                    await new Promise(res => setTimeout(res, delay));
+                }
+            }
+            return result;
+        }
+
+        // --- Core Logic ---
+
+        function updateUIMode(persona) {
+            selectedPersona = persona;
+
+            // Remove existing theme classes
+            body.classList.remove('theme-vibe-coder', 'theme-everyday-user');
+            appContainer.classList.remove('theme-vibe-coder', 'theme-everyday-user');
+            modeToggleContainer.classList.remove('vibe-coder-mode', 'everyday-user-mode');
+
+            // Apply new theme classes
+            if (persona === 'vibeCoder') {
+                body.className = 'bg-gray-900 min-h-screen flex items-center justify-center p-4 theme-vibe-coder';
+                appContainer.classList.add('theme-vibe-coder');
+                modeToggleContainer.classList.add('vibe-coder-mode');
+
+                personaTitle.textContent = 'Craft for Vibe Coders';
+                goalLabel.textContent = "Task/Function:";
+                toneLabel.textContent = "Tone/Formality:";
+                styleLabel.textContent = "Output Style/Structure:";
+                detailsLabel.textContent = "Constraints/Requirements:";
+                goalInput.placeholder = 'e.g., Generate a Python script to parse CSV data into a JSON array, handling missing values.';
+                toneInput.placeholder = 'e.g., Formal, Concise, Debugging-oriented';
+                styleInput.placeholder = 'e.g., JSON, Markdown Table, REST API Endpoint Definition, Python Class Structure';
+                detailsInput.placeholder = 'e.g., Data will have headers. Missing values should be null. Ensure error handling for file not found.';
+
+                // Apply vibe coder input field styles
+                document.querySelectorAll('.input-field').forEach(el => {
+                    el.classList.add('bg-gray-800', 'border-cyan-400', 'focus:ring-cyan-600', 'text-cyan-300', 'font-mono');
+                    el.classList.remove('bg-gray-50', 'border-gray-300', 'focus:ring-teal-500', 'text-gray-900', 'font-sans');
+                });
+                document.querySelectorAll('.button-primary').forEach(el => {
+                    el.classList.add('bg-blue-800', 'text-cyan-300', 'hover:bg-blue-900', 'border', 'border-cyan-500');
+                    el.classList.remove('bg-teal-500', 'text-white', 'hover:bg-teal-600', 'border-none');
+                });
+                document.querySelectorAll('.button-secondary').forEach(el => {
+                    el.classList.add('bg-gray-800', 'text-cyan-300', 'hover:bg-gray-900', 'border', 'border-cyan-500');
+                    el.classList.remove('bg-gray-200', 'text-gray-800', 'hover:bg-gray-300', 'border-none');
+                });
+
+
+            } else if (persona === 'everydayUser') {
+                body.className = 'bg-gradient-to-br from-purple-200 to-pink-200 min-h-screen flex items-center justify-center p-4 theme-everyday-user';
+                appContainer.classList.add('theme-everyday-user');
+                modeToggleContainer.classList.add('everyday-user-mode');
+
+                personaTitle.textContent = 'Craft for Everyday Users';
+                goalLabel.textContent = "What do you want AI to help you with?";
+                toneLabel.textContent = "How should the AI sound?";
+                styleLabel.textContent = "What kind of output?";
+                detailsLabel.textContent = "Specific details/facts:";
+                goalInput.placeholder = 'e.g., Write a short, encouraging story about overcoming challenges.';
+                toneInput.placeholder = 'e.g., Friendly, Enthusiastic, Compassionate';
+                styleInput.placeholder = 'e.g., Short story, Bullet-point list, Casual email, Poem';
+                detailsInput.placeholder = 'e.g., Main character is a squirrel, facing a tall nut tree. Moral: perseverance wins.';
+
+                // Apply everyday user input field styles
+                document.querySelectorAll('.input-field').forEach(el => {
+                    el.classList.add('bg-white', 'border-purple-300', 'focus:ring-purple-500', 'text-gray-800', 'font-sans');
+                    el.classList.remove('bg-gray-800', 'border-cyan-400', 'focus:ring-cyan-600', 'text-cyan-300', 'font-mono');
+                });
+                 document.querySelectorAll('.button-primary').forEach(el => {
+                    el.classList.add('bg-purple-500', 'text-white', 'hover:bg-purple-600', 'border-none');
+                    el.classList.remove('bg-blue-800', 'text-cyan-300', 'hover:bg-blue-900', 'border', 'border-cyan-500');
+                });
+                document.querySelectorAll('.button-secondary').forEach(el => {
+                    el.classList.add('bg-gray-200', 'text-gray-800', 'hover:bg-gray-300', 'border-none');
+                    el.classList.remove('bg-gray-800', 'text-cyan-300', 'hover:bg-gray-900', 'border', 'border-cyan-500');
+                });
+            }
+            updatePromptGrade(); // Recalculate grade styling
+            stopCurrentAudio(); // Stop any audio when persona changes
+        }
+
+        function clearInputs() {
+            goalInput.value = '';
+            toneInput.value = '';
+            styleInput.value = '';
+            detailsInput.value = '';
+        }
+
+        function updatePromptGradeDisplay(score) {
+            promptGradeBar.style.width = `${score}%`;
+
+            let gradeText = '';
+            let gradeMessageContent = '';
+            let messageColorClass = '';
+
+            if (score < 50) {
+                gradeText = 'Weak';
+                gradeMessageContent = selectedPersona === 'vibeCoder' ? "Enhance prompt for better AI precision." : "Start typing to build your prompt!";
+                messageColorClass = selectedPersona === 'vibeCoder' ? 'text-red-400' : 'text-gray-600';
+            } else if (score < 80) {
+                gradeText = 'Strong';
+                gradeMessageContent = selectedPersona === 'vibeCoder' ? "Good! Add more technical details for optimal results." : "Looking good! Add more details for a stronger prompt!";
+                messageColorClass = selectedPersona === 'vibeCoder' ? 'text-yellow-400' : 'text-orange-600';
+            } else {
+                gradeText = 'Epic';
+                gradeMessageContent = selectedPersona === 'vibeCoder' ? "Optimized! Your prompt is ready for deployment." : "Fantastic! Your prompt is well-detailed and powerful!";
+                messageColorClass = selectedPersona === 'vibeCoder' ? 'text-green-400' : 'text-green-700';
+            }
+
+            promptGradeText.textContent = `${gradeText} (${score}%)`;
+
+            // Clear previous message classes and apply new one
+            gradeMessage.className = 'text-sm mt-2 text-center'; // Reset classes
+            gradeMessage.textContent = gradeMessageContent;
+            gradeMessage.classList.add(messageColorClass);
+
+            // Apply theme-specific grade bar fill
+            promptGradeBar.classList.remove('from-orange-400', 'via-yellow-400', 'to-lime-500', 'from-pink-500', 'via-purple-500', 'to-blue-500');
+            if (selectedPersona === 'vibeCoder') {
+                promptGradeBar.classList.add('from-pink-500', 'via-purple-500', 'to-blue-500');
+            } else {
+                promptGradeBar.classList.add('from-orange-400', 'via-yellow-400', 'to-lime-500');
+            }
+        }
+
+
+        function updatePromptGrade() {
+            let score = 0;
+            if (goalInput.value) score += 25;
+            if (toneInput.value) score += 20;
+            if (styleInput.value) score += 20;
+            if (detailsInput.value) score += 35; // Details are often the most crucial
+            updatePromptGradeDisplay(Math.min(score, 100));
+        }
+
+        async function generatePrompt() {
+            if (!goalInput.value) return; // Require a goal to generate
+
+            setLoadingState(true, craftPromptBtn, craftSpinner, craftButtonText, 'Crafting...');
+            generatedPrompt = '';
+            generatedPromptDisplay.textContent = '';
+            generatedPromptSection.classList.add('hidden');
+            stopCurrentAudio(); // Stop audio if generating a new prompt
+
+            let promptInstruction = '';
+            let userInputs = `
+                User Goal: ${goalInput.value}
+                Tone: ${toneInput.value}
+                Style: ${styleInput.value}
+                Details/Constraints: ${detailsInput.value}
+            `;
+
+            if (selectedPersona === 'vibeCoder') {
+                promptInstruction = `
+                    Refine the following user input into a highly optimized, structured, and technical prompt suitable for an advanced AI developer.
+                    Include clear instructions, desired output format, and any relevant constraints.
+                    Focus on precision, actionable steps, and efficiency for AI processing.
+                    Ensure the generated prompt is ready to be copy-pasted into an AI model.
+                    Example Structure for Vibe Coders:
+                    ---
+                    ## Task
+                    [Clear, concise task description]
+
+                    ## Context
+                    [Any relevant background or context for the AI]
+
+                    ## Input
+                    [Description of expected input format or data]
+
+                    ## Output Format
+                    [Specific format: JSON, Markdown, Code Snippet (language), etc.]
+
+                    ## Constraints/Rules
+                    - [Constraint 1]
+                    - [Constraint 2]
+                    - ...
+
+                    ## Tone/Style
+                    [e.g., Formal, Technical, Concise]
+
+                    ## Example (Optional but Recommended)
+                    [Provide a small example if it clarifies the task]
+                    ---
+                    Craft the BEST prompt.
+                `;
+            } else if (selectedPersona === 'everydayUser') {
+                promptInstruction = `
+                    Refine the following user input into a natural, helpful, and friendly prompt suitable for a non-technical AI user.
+                    Focus on clarity, ease of understanding, and ensuring the AI provides a useful answer or story.
+                    The prompt should sound like a conversational request to a helpful assistant.
+                    Ensure the generated prompt is ready to be copy-pasted into an AI model.
+                    Craft the BEST prompt as if explaining it to a friend.
+                `;
+            }
+
+            const fullPrompt = promptInstruction + userInputs;
+
+            // AI thinking animation setup
+            generatedPromptDisplay.textContent = ''; // Clear previous prompt
+            generatedPromptSection.classList.remove('hidden', 'prompt-box-enter-animation'); // Ensure hidden is removed but animation is not yet added
+            if (selectedPersona === 'vibeCoder') {
+                generatedPromptDisplay.classList.add('typing-animation');
+                generatedPromptDisplay.style.width = '0%'; // Reset width for typing effect
+            } else {
+                generatedPromptDisplay.classList.add('simple-fade-animation');
+            }
+
+
+            const result = await callGeminiApi(fullPrompt, 'gemini-2.5-flash-preview-05-20');
+
+            // Remove AI thinking animation classes AFTER result
+            if (selectedPersona === 'vibeCoder') {
+                generatedPromptDisplay.classList.remove('typing-animation');
+                generatedPromptDisplay.style.width = 'auto'; // Reset width for full display
+            } else {
+                generatedPromptDisplay.classList.remove('simple-fade-animation');
+            }
+
+
+            if (result && result.candidates && result.candidates.length > 0 &&
+                result.candidates[0].content && result.candidates[0].content.parts &&
+                result.candidates[0].content.parts.length > 0) {
+                generatedPrompt = result.candidates[0].content.parts[0].text;
+                generatedPromptDisplay.textContent = generatedPrompt;
+                // Add expand animation AFTER content is loaded
+                generatedPromptSection.classList.add('prompt-box-enter-animation');
+            } else {
+                generatedPromptDisplay.textContent = "Sorry, I couldn't generate a prompt. Please try again or refine your inputs.";
+                generatedPrompt = ''; // Clear generated prompt on error
+                 generatedPromptSection.classList.add('prompt-box-enter-animation'); // Still animate the error message
+            }
+            setLoadingState(false, craftPromptBtn, craftSpinner, craftButtonText, 'Craft My Prompt!');
+        }
+
+        async function remixPrompt() {
+            if (!generatedPrompt) return; // Cannot remix an empty prompt
+
+            setLoadingState(true, remixPromptBtn, remixSpinner, remixButtonText, 'Remixing...');
+            stopCurrentAudio(); // Stop audio if remixing
+
+            const remixInstruction = `
+                Take the following prompt and remix it. Create a creative and slightly different version while keeping the core intent.
+                Ensure it's still optimized for the user type (${selectedPersona === 'vibeCoder' ? 'Vibe Coder' : 'Everyday User'}).
+                Original Prompt:
+                ---
+                ${generatedPrompt}
+                ---
+                Remixed Prompt:
+            `;
+
+            // AI thinking animation for remix setup
+            generatedPromptDisplay.textContent = ''; // Clear previous prompt
+            generatedPromptSection.classList.remove('prompt-box-enter-animation'); // Remove previous animation class for re-trigger
+            if (selectedPersona === 'vibeCoder') {
+                generatedPromptDisplay.classList.add('typing-animation');
+                generatedPromptDisplay.style.width = '0%'; // Reset width for typing effect
+            } else {
+                generatedPromptDisplay.classList.add('simple-fade-animation');
+            }
+
+
+            const result = await callGeminiApi(remixInstruction, 'gemini-2.5-flash-preview-05-20');
+
+             // Remove AI thinking animation classes AFTER result
+            if (selectedPersona === 'vibeCoder') {
+                generatedPromptDisplay.classList.remove('typing-animation');
+                generatedPromptDisplay.style.width = 'auto'; // Reset width for full display
+            } else {
+                generatedPromptDisplay.classList.remove('simple-fade-animation');
+            }
+
+            if (result && result.candidates && result.candidates.length > 0 &&
+                result.candidates[0].content && result.candidates[0].content.parts &&
+                result.candidates[0].content.parts.length > 0) {
+                generatedPrompt = result.candidates[0].content.parts[0].text;
+                generatedPromptDisplay.textContent = generatedPrompt;
+                generatedPromptSection.classList.add('prompt-box-enter-animation');
+            } else {
+                // Revert to original if remix fails
+                console.error("Failed to remix prompt.");
+                generatedPromptDisplay.textContent = generatedPrompt; // Show original if remix fails
+                generatedPromptSection.classList.add('prompt-box-enter-animation'); // Still animate original
+            }
+            setLoadingState(false, remixPromptBtn, remixSpinner, remixButtonText, '✨ Remix Prompt');
+        }
+
+        async function readPrompt() {
+            if (!generatedPrompt) return;
+
+            // If audio is already playing, pause it and reset
+            if (currentAudio) {
+                currentAudio.pause();
+                currentAudio.src = '';
+                currentAudio = null;
+                setLoadingState(false, readPromptBtn, readSpinner, readButtonText, '🔊 Read Prompt');
+                return; // Stop playback if already playing
+            }
+
+            setLoadingState(true, readPromptBtn, readSpinner, readButtonText, 'Reading...');
+
+            const speechConfig = {
+                voiceConfig: {
+                    prebuiltVoiceConfig: { voiceName: "Zephyr" } // A bright, clear voice
+                }
+            };
+
+            const generationConfig = {
+                responseModalities: ["AUDIO"],
+                speechConfig: speechConfig
+            };
+
+            const result = await callGeminiApi(`Say clearly: ${generatedPrompt}`, 'gemini-2.5-flash-preview-tts', generationConfig);
+
+            if (result && result.candidates && result.candidates.length > 0 &&
+                result.candidates[0].content && result.candidates[0].content.parts &&
+                result.candidates[0].content.parts.length > 0) {
+                const part = result.candidates[0].content.parts[0];
+                const audioData = part?.inlineData?.data;
+                const mimeType = part?.inlineData?.mimeType;
+
+                if (audioData && mimeType && mimeType.startsWith("audio/")) {
+                    const sampleRateMatch = mimeType.match(/rate=(\d+)/);
+                    const sampleRate = sampleRateMatch ? parseInt(sampleRateMatch[1], 10) : 16000; // Default if not found
+
+                    const pcmData = base64ToArrayBuffer(audioData);
+                    const pcm16 = new Int16Array(pcmData);
+                    const wavBlob = pcmToWav(pcm16, sampleRate);
+                    const audioUrl = URL.createObjectURL(wavBlob);
+
+                    const audio = new Audio(audioUrl);
+                    audio.play();
+                    currentAudio = audio; // Store reference to current audio
+                    audio.onended = () => {
+                        stopCurrentAudio(); // Clean up on end
+                    };
+                    audio.onerror = (e) => {
+                        console.error("Audio playback error:", e);
+                        stopCurrentAudio();
+                    };
+                } else {
+                    console.error("No valid audio data received.");
+                    stopCurrentAudio();
+                }
+            } else {
+                console.error("Failed to generate speech.");
+                stopCurrentAudio();
+            }
+        }
+
+        function stopCurrentAudio() {
+            if (currentAudio) {
+                currentAudio.pause();
+                currentAudio.src = '';
+                currentAudio = null;
+            }
+            // Reset read button state
+            setLoadingState(false, readPromptBtn, readSpinner, readButtonText, '🔊 Read Prompt');
+        }
+
+
+        function copyPrompt() {
+            navigator.clipboard.writeText(generatedPrompt)
+                .then(() => {
+                    copyPromptBtn.textContent = 'Copied!';
+                    setTimeout(() => copyPromptBtn.textContent = 'Copy Prompt', 2000);
+                })
+                .catch(err => {
+                    console.error('Failed to copy text: ', err);
+                    // Fallback for document.execCommand (for older browsers/iframes)
+                    const textArea = document.createElement("textarea");
+                    textArea.value = generatedPrompt;
+                    document.body.appendChild(textArea);
+                    textArea.focus();
+                    textArea.select();
+                    try {
+                        document.execCommand('copy');
+                        copyPromptBtn.textContent = 'Copied!';
+                        setTimeout(() => copyPromptBtn.textContent = 'Copy Prompt', 2000);
+                    } catch (err) {
+                        console.error('Fallback copy failed: ', err);
+                    }
+                    document.body.removeChild(textArea);
+                });
+        }
+
+        // Helper function to manage loading state for buttons
+        function setLoadingState(isLoading, buttonElement, spinnerElement, textElement, defaultText) {
+            buttonElement.disabled = isLoading;
+            if (isLoading) {
+                spinnerElement.classList.remove('hidden');
+                textElement.textContent = defaultText; // Text already contains 'ing...'
+            } else {
+                spinnerElement.classList.add('hidden');
+                textElement.textContent = defaultText;
+            }
+        }
+
+
+        // --- Event Listeners ---
+        modeToggleContainer.addEventListener('click', () => {
+            if (selectedPersona === 'vibeCoder') {
+                updateUIMode('everydayUser');
+            } else {
+                updateUIMode('vibeCoder');
+            }
+        });
+
+        // Event listeners for individual input fields to update prompt grade
+        goalInput.addEventListener('input', updatePromptGrade);
+        toneInput.addEventListener('input', updatePromptGrade);
+        styleInput.addEventListener('input', updatePromptGrade);
+        detailsInput.addEventListener('input', updatePromptGrade);
+
+        craftPromptBtn.addEventListener('click', generatePrompt);
+        copyPromptBtn.addEventListener('click', copyPrompt);
+        remixPromptBtn.addEventListener('click', remixPrompt);
+        readPromptBtn.addEventListener('click', readPrompt);
+
+        // Initial state update on load
+        window.onload = () => {
+            updateUIMode('everydayUser'); // Initialize with everyday user mode
+        };
+
+    </script>
+</body>
+</html>
